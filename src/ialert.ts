@@ -4,7 +4,7 @@ import { GatewayConnection, type WebSocketFactory } from "./gateway.ts";
 import { Store, defaultStorage } from "./storage.ts";
 import type { AckEvent, AuthRequestInfo, AuthRequestResult, ConnectionState, Device, EnableWebPushOptions, IAlertMessage, IAlertSender, InitOptions, KeyValueStorage, PushSubscriptionLike, RegisterOptions, TagValue, UpdateOptions, WebPushEnvironment } from "./types.ts";
 
-export const SDK_VERSION = "0.7.0";
+export const SDK_VERSION = "0.8.0";
 
 const TAG_KEY = /^[A-Za-z0-9_.:-]{1,64}$/;
 const SEEN_LIMIT = 500;
@@ -72,9 +72,9 @@ export class IAlert {
      * Web Push step never stop the Gateway and Inbox from working.
      */
     static init(options: IAlertOptions & InitOptions): IAlert {
-        const { serviceWorkerUrl, promptOnInteraction, externalUserId, tags, locale, timezone, appVersion, ...sdkOptions } = options;
+        const { serviceWorkerUrl, promptOnInteraction, externalUserId, externalUserHash, tags, locale, timezone, appVersion, ...sdkOptions } = options;
         const ialert = new IAlert(sdkOptions);
-        const register = { externalUserId, tags, locale, timezone, appVersion };
+        const register = { externalUserId, externalUserHash, tags, locale, timezone, appVersion };
         ialert.ready = ialert.setUp(register, serviceWorkerUrl, promptOnInteraction !== false);
 
         return ialert;
@@ -210,8 +210,12 @@ export class IAlert {
         return this.update({ tags });
     }
 
-    setExternalUserId(externalUserId: string | null): Promise<Device> {
-        return this.update({ externalUserId });
+    /**
+     * Link this device to a user after sign-in, or unlink it (`null`) on sign-out. `externalUserHash`
+     * is the id signed on your server; it is required when the app only accepts verified users.
+     */
+    setExternalUserId(externalUserId: string | null, externalUserHash?: string): Promise<Device> {
+        return this.update({ externalUserId, ...(externalUserHash === undefined ? {} : { externalUserHash }) });
     }
 
     /** Stop receiving notifications; call `register()` to subscribe again. */
@@ -325,11 +329,11 @@ export class IAlert {
 
         this.listening = true;
         browser.serviceWorker.addEventListener("message", (event: Event) => {
-            const data = (event as MessageEvent).data as { type?: string; message?: Record<string, unknown>; id?: string } | undefined;
+            const data = (event as MessageEvent).data as { type?: string; message?: Record<string, unknown>; id?: string; confirmed?: boolean } | undefined;
 
             if (data?.type === "ialert:message" && data.message?.id !== undefined) {
                 this.receive({ ...this.fromGateway(data.message), source: "push" });
-            } else if (data?.type === "ialert:click" && typeof data.id === "string" && this.registration() !== null) {
+            } else if (data?.type === "ialert:click" && !data.confirmed && typeof data.id === "string" && this.registration() !== null) {
                 void this.ack([data.id], "clicked").catch(() => undefined);
             }
         });
@@ -488,6 +492,10 @@ export class IAlert {
             fields.external_user_id = options.externalUserId;
         }
 
+        if (options.externalUserHash !== undefined && typeof options.externalUserId === "string") {
+            fields.external_user_hash = options.externalUserHash;
+        }
+
         if (options.tags !== undefined) {
             const invalid = Object.keys(options.tags).filter((key) => !TAG_KEY.test(key));
 
@@ -565,7 +573,6 @@ export class IAlert {
         return registration;
     }
 
-    /** A rejected device token means the device was deleted or unsubscribed elsewhere. */
     /**
      * A rejected device token means the device was deleted or unsubscribed elsewhere.
      * A 404 means the same, except where the path also names another resource.

@@ -53,6 +53,8 @@ export type AckEvent = "delivered" | "read" | "clicked";
 
 export interface RegisterOptions {
     externalUserId?: string | null;
+    /** The user id signed on your server (HMAC-SHA256 with the app's identity secret). */
+    externalUserHash?: string;
     /** Merged into existing tags; `null` removes a tag. */
     tags?: Record<string, TagValue | null>;
     locale?: string;
@@ -64,6 +66,8 @@ export interface RegisterOptions {
 
 export interface UpdateOptions {
     externalUserId?: string | null;
+    /** The user id signed on your server (HMAC-SHA256 with the app's identity secret). */
+    externalUserHash?: string;
     tags?: Record<string, TagValue | null>;
     locale?: string;
     timezone?: string;

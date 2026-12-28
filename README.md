@@ -70,9 +70,32 @@ button.addEventListener("click", async () => {
 });
 ```
 
+The service worker also confirms to iAlert that the notification arrived and was clicked, with the site open or closed, so the panel shows real deliveries. After updating the package, copy `service-worker.js` again.
+
+To show your own icon, serve this as your service worker and keep the package's file next to it:
+
+```js
+self.IALERT_ICON = "/icon-192.png";
+importScripts("/ialert-sw.js");
+```
+
 It asks for permission, subscribes with the app's VAPID key (fetched from iAlert), and registers the subscription. Pushes then show as system notifications even when no tab is open. When a tab is open, the service worker also passes the message to `onMessage` (`source: "push"`), deduplicated against the Gateway and Inbox, and a click on the notification is acknowledged as `clicked`. Send the notification with `url` to choose what a click opens (default `/`): a page of your site is opened in the open tab, another site or an app link in a new window. `IAlertMessage.url` has it for `onMessage` listeners; older messages with `data.url` work the same way.
 
 Without Web Push, the SDK keeps working as before: messages arrive over the Gateway while the page is open and from the Inbox on the next visit.
+
+## Verified users
+
+The public key is visible to everyone, so it cannot prove who is signed in. Sign the user id on your server with the app's identity secret (panel → app → **Verified users**) and pass both:
+
+```ts
+IAlert.init({ publicKey: "ia_pk_live_…", externalUserId: "user-42", externalUserHash: hashFromYourServer });
+
+// after a sign-in or sign-out without a page load
+await ialert.setExternalUserId("user-42", hashFromYourServer);
+await ialert.setExternalUserId(null);
+```
+
+The hash is `hash_hmac('sha256', $userId, $identitySecret)` in PHP, or `createHmac("sha256", identitySecret).update(userId).digest("hex")` in Node.js. Never send the identity secret to the browser.
 
 ## Sender name and photo
 

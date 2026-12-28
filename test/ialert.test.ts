@@ -40,12 +40,27 @@ describe("registration", () => {
         assert.match(String(body.push_token), /^ia_web_[0-9a-f-]{36}$/);
         assert.equal(body.external_user_id, "user-42");
         assert.deepEqual(body.tags, { plan: "gold" });
-        assert.equal(body.sdk_version, "0.7.0");
+        assert.equal(body.sdk_version, "0.8.0");
         assert.equal((second?.body as Record<string, unknown>).push_token, body.push_token);
         assert.equal(body.device_binding, true);
         assert.equal(first?.headers["X-Device-Token"], undefined);
         assert.equal(second?.headers["X-Device-Token"], "ia_dt_dev_1.sig");
         assert.equal(body.installation_id, body.push_token);
+    });
+
+    it("sends the signed user id with the user id, and never without one", async () => {
+        const { fetch, requests } = fakeFetch(registerResponder, (request) => (request.method === "PATCH" ? { body: { data: { id: "dev_1" } } } : undefined));
+        const hash = "a".repeat(64);
+        const ialert = sdk(fetch, newStorage(), { autoConnect: false });
+
+        await ialert.register({ externalUserId: "user-42", externalUserHash: hash });
+        await ialert.setExternalUserId(null, hash);
+        await ialert.setExternalUserId("user-43");
+
+        const [registered, signedOut, unsigned] = requests.map((request) => request.body as Record<string, unknown>);
+        assert.equal(registered?.external_user_hash, hash);
+        assert.deepEqual(signedOut, { external_user_id: null });
+        assert.deepEqual(unsigned, { external_user_id: "user-43" });
     });
 
     it("rejects invalid tag keys before calling the api", async () => {
