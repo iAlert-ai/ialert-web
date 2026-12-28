@@ -217,9 +217,9 @@ describe("auth push", () => {
     });
 
     it("reads the request a message carries", () => {
-        const info = authRequestOf({ data: { ialert_type: "auth_request", auth_request_id: "01AUTH", number_matching: "1", expires_at: "2026-11-11T10:00:00Z", ip: "5.160.1.2", city: "Tehran" } });
+        const info = authRequestOf({ data: { ialert_type: "auth_request", auth_request_id: "01AUTH", number_matching: "1", expires_at: "2026-11-11T10:00:00Z", ip: "203.0.113.10", city: "London" } });
 
-        assert.deepEqual(info, { id: "01AUTH", numberMatching: true, expiresAt: "2026-11-11T10:00:00Z", context: { ip: "5.160.1.2", city: "Tehran" } });
+        assert.deepEqual(info, { id: "01AUTH", numberMatching: true, expiresAt: "2026-11-11T10:00:00Z", context: { ip: "203.0.113.10", city: "London" } });
         assert.equal(authRequestOf({ data: { order: "42" } }), null);
     });
 });
