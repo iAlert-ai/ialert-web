@@ -4,6 +4,7 @@
 
 - **Delivery is confirmed by the service worker**, also while no page of the site is open, right after the browser accepted the notification for display. Clicks are confirmed the same way, so a click that opens the site is no longer lost while the page loads. **Copy the new `service-worker.js` to your site.**
 - **Verified users:** `externalUserHash` next to `externalUserId` in `init()`, `register()` and `update()`, and `setExternalUserId(id, hash)`: the user id signed on your server, so that nobody can register as somebody else.
+- A notification the browser already showed is not shown again when the site is later opened in a background tab.
 - `self.IALERT_ICON` in the service worker sets your own notification icon.
 
 ## 0.7.0

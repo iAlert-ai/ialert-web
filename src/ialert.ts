@@ -308,8 +308,13 @@ export class IAlert {
         // Oldest first, so listeners see messages in the order they were sent.
         const received = [...entries]
             .reverse()
-            .map((entry) => this.fromInbox(entry))
-            .filter((message) => this.receive(message, false));
+            .filter((entry) => {
+                // Shown by the service worker before this page opened: listeners get it, but it is not shown twice.
+                const alreadyShown = entry.pushed === true || entry.delivered_at !== null;
+
+                return this.receive(this.fromInbox(entry), false, !alreadyShown);
+            })
+            .map((entry) => this.fromInbox(entry));
 
         if (this.options.autoAckDelivered !== false) {
             const undelivered = entries.filter((entry) => entry.delivered_at === null).map((entry) => entry.id);
@@ -392,7 +397,7 @@ export class IAlert {
     }
 
     /** Dedupe by notification id across Gateway, Inbox and page loads. */
-    private receive(message: IAlertMessage, ack = true): boolean {
+    private receive(message: IAlertMessage, ack = true, show = true): boolean {
         if (this.hasSeen(message.id)) {
             return false;
         }
@@ -411,7 +416,9 @@ export class IAlert {
             }
         }
 
-        this.showIfHidden(message);
+        if (show) {
+            this.showIfHidden(message);
+        }
 
         if (ack && this.options.autoAckDelivered !== false) {
             void this.ack([message.id], "delivered").catch(() => undefined);

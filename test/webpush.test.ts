@@ -173,9 +173,9 @@ describe("init", () => {
         assert.equal((await ialert.ready)?.id, "dev_1");
     });
 
-    it("shows a system notification for an Inbox message while the tab is hidden, not for Web Push ones", async () => {
+    it("shows a system notification for an Inbox message while the tab is hidden, not for ones a push already showed", async () => {
         devices = 0;
-        const { fetch } = fakeFetch(configResponder, registerResponder, inboxResponder([inboxEntry("ntf_1")]), ackResponder);
+        const { fetch } = fakeFetch(configResponder, registerResponder, inboxResponder([inboxEntry("ntf_1"), { ...inboxEntry("ntf_3"), pushed: true }, inboxEntry("ntf_4", "2026-11-09T08:00:01+00:00")]), ackResponder);
         const { browser, post } = fakeBrowser();
         const shown: IAlertMessage[] = [];
         browser.permission = () => "granted";

@@ -7,6 +7,8 @@ export interface InboxEntry {
     id: string;
     content: { title: string | null; body: string | null; image: string | null; url?: string | null; sender?: unknown; data: Record<string, unknown> | unknown[] | null; sound?: string | null };
     collapse_id: string | null;
+    /** APNs, FCM or Web Push accepted it, so the system has most likely shown it. */
+    pushed?: boolean;
     delivered_at: string | null;
     read_at: string | null;
     clicked_at: string | null;

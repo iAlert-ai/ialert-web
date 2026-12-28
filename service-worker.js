@@ -19,7 +19,8 @@ self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim(
 // Tells iAlert what really happened on this device. The unguessable address came with the
 // (encrypted) push and confirms only this delivery, so no key or cookie is involved.
 async function confirmToIAlert(message, event) {
-    if (typeof message.receipt_url !== "string" || !message.receipt_url.startsWith("https://")) {
+    // Plain http only for a server under development on this machine.
+    if (typeof message.receipt_url !== "string" || !/^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)[:/])/.test(message.receipt_url)) {
         return false;
     }
 

@@ -87,7 +87,7 @@ describe("service worker", () => {
     });
 
     it("shows messages without a usable receipt address and sends nothing", async () => {
-        for (const receipt_url of [undefined, null, "http://insecure.example/x", "javascript:alert(1)"]) {
+        for (const receipt_url of [undefined, null, "http://insecure.example/x", "http://localhost.evil.example/x", "javascript:alert(1)"]) {
             const worker = start();
             await worker.push({ ...message, receipt_url });
             assert.deepEqual(worker.log, ["shown"]);
